@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TikTok Gift Animation</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        html {
+            overflow-x: hidden; /* Prevent horizontal scroll */
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            min-height: 100vh; /* Fallback for older browsers */
+            min-height: 100svh; /* Smallest viewport height, accounts for mobile UI */
+            background: #f0f4f8; /* Light Base color */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.5rem 1rem 2rem 1rem; /* Reduced padding for mobile */
+            position: relative;
+            overflow-x: hidden; /* Prevent horizontal scroll */
+            overflow-y: hidden; /* Prevent vertical scroll */
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent; /* Disable tap highlight */
+            color: #333;
+        }
+        
+        /* NEW: Soft rotating background gradient (Light Theme) */
+        .rotating-bg {
+            position: absolute;
+            top: -50vh;
+            left: -50vw;
+            width: 200vw;
+            height: 200vh;
+            /* Light pastel gradient */
+            background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+            animation: spin 25s linear infinite;
+            z-index: 0;
+            opacity: 0.6;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Animated Background (floating lights) */
+        .animated-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.8) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(255, 255, 255, 0.8) 0%, transparent 40%),
+                radial-gradient(circle at 50% 10%, rgba(255, 255, 255, 0.5) 0%, transparent 50%);
+            animation: bgFloat 15s ease-in-out infinite alternate;
+            z-index: 1; /* Above rotating bg */
+        }
+        
+        @keyframes bgFloat {
+            0% { background-position: 0% 0%, 100% 100%, 50% 0%; }
+            100% { background-position: 100% 100%, 0% 0%, 50% 100%; }
+        }
+        
+        /* Floating particles background */
+        .floating-particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1; /* Above rotating bg */
+        }
+        
+        .floating-particle {
+            position: absolute;
+            border-radius: 50%;
+            /* Darker particles for visibility on light bg */
+            background: radial-gradient(circle, rgba(100, 100, 255, 0.4), transparent);
+            opacity: 0.6;
+        }
+
+        /* Shake animation for the chest */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0) scale(1); }
+            25% { transform: translateX(-5px) scale(0.95); }
+            75% { transform: translateX(5px) scale(0.95); }
+        }
+        .shake {
+            animation: shake 0.2s ease-in-out;
+        }
+        
+        /* Gift jiggle animation */
+        @keyframes jiggle {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .jiggle {
+            animation: jiggle 0.15s ease-in-out;
+        }
+        
+        .gift-container {
+            position: relative;
+            filter: drop-shadow(0 10px 20px rgba(0,0,0,0.2));
+            z-index: 10;
+        }
+        
+        .gift-image {
+            object-fit: contain;
+        }
+        
+        .gift-grayscale {
+            opacity: 0.5; /* Increased opacity for light mode visibility */
+            filter: grayscale(100%) brightness(0.9);
+        }
+        
+        .gift-colored {
+            position: absolute;
+            top: 0;
+            left: 0;
+            object-fit: contain;
+            transition: clip-path 0.3s ease-out; /* Smooth the fill-up */
+        }
+        
+        .chest-container {
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+            transition: transform 0.1s ease;
+            z-index: 10;
+        }
+        
+        .chest-container:active {
+            transform: scale(0.95);
+        }
+        
+        .chest-image {
+            object-fit: contain;
+            filter: drop-shadow(0 15px 25px rgba(0,0,0,0.2));
+        }
+        
+        .progress-indicator {
+            position: absolute;
+            top: 1.5rem; /* 24px */
+            right: 1.5rem; /* 24px */
+            background: linear-gradient(90deg, #ff6b6b, #ff8e8e, #ffd93d);
+            border-radius: 9999px;
+            padding: 0.75rem 1.5rem; /* 12px 24px */
+            box-shadow: 0 8px 30px rgba(255, 107, 107, 0.4);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.5);
+            z-index: 50;
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .progress-indicator.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .progress-text {
+            color: white;
+            font-size: 1.25rem; /* 20px */
+            font-weight: bold;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+        
+        /* Particle pool container */
+        #particle-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            /* Removed screen blend mode so colors show on white */
+            display: none; /* Hidden by default */
+            opacity: 1;
+        }
+        
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); opacity: 0.1; }
+            50% { transform: scale(1.2); opacity: 0.3; }
+        }
+        
+        .glow-effect {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 215, 0, 0.6), transparent 70%);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 15;
+            transform: translate(-50%, -50%);
+            display: none; /* Hidden by default */
+        }
+        
+        /* Modal Styles - Updated for Light Theme */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4); /* Lighter overlay */
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-content {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 1rem;
+            padding: 2rem;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            color: #1f2937; /* Dark text */
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,0.8);
+            position: relative; /* For z-index stacking */
+            z-index: 110;
+        }
+        .modal-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            border: 1px solid #e5e7eb;
+            background: #f9fafb;
+            color: #1f2937;
+            font-size: 1rem;
+            margin-top: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .modal-input:focus {
+            outline: 2px solid #8ec5fc;
+            background: white;
+        }
+        .modal-button {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            border: none;
+            background: linear-gradient(90deg, #ff6b6b, #ff8e8e);
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s ease, box-shadow 0.2s ease;
+        }
+        .modal-button:active {
+            transform: scale(0.98);
+        }
+        .modal-button:hover {
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        /* Checkmark styles */
+        .checkmark-circle {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #10B981, #059669); /* Emerald green */
+            margin: 0 auto 1rem auto;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: popIn 0.3s ease-out forwards;
+        }
+
+        .checkmark-icon {
+            width: 30px;
+            height: 30px;
+            border-bottom: 5px solid white;
+            border-right: 5px solid white;
+            transform: rotate(45deg);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            80% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Confetti Canvas */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 105; /* Above overlay, behind modal content */
+            display: none; /* Hidden by default */
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Animated Backgrounds -->
+    <div class="rotating-bg"></div>
+    <div class="animated-bg"></div>
+    <div class="floating-particles" id="floating-particles"></div>
+    
+    <!-- Particle Pool Container -->
+    <div id="particle-container"></div>
+    <!-- Glow Effect Pool Container -->
+    <div id="glow-container"></div>
+
+
+    <!-- Gift Image at Top -->
+    <div class="gift-container w-4/5 max-w-[320px]">
+        <img src="https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/b13105782e8bf8fbefaa83b7af413cee~tplv-obj.webp" 
+             alt="TikTok Gift" class="gift-image gift-grayscale w-full h-auto">
+        <img src="https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/b13105782e8bf8fbefaa83b7af413cee~tplv-obj.webp" 
+             alt="TikTok Gift" class="gift-image gift-colored w-full h-auto" id="gift-colored"
+             onerror="this.src='https://placehold.co/256x256/333333/aaaaaa?text=Gift';">
+    </div>
+
+    <!-- Chest Image at Bottom -->
+    <div class="chest-container w-4/5 max-w-[280px]" id="chest">
+        <img src="https://i.ibb.co/0pX8qKCJ/chestclosed.png" 
+             alt="Treasure Chest" class="chest-image w-full h-auto"
+             onerror="this.src='https://placehold.co/200x200/333333/aaaaaa?text=Chest';">
+    </div>
+
+    <!-- Congrats Form Modal -->
+    <div id="congrats-modal" class="modal-overlay">
+        <div class="modal-content">
+            <!-- Checkmark removed from here -->
+            <h2 class="text-2xl font-bold text-gray-800">Congratulations!</h2>
+            <p class="mt-2 text-gray-600">You filled the gift! Enter your name:</p>
+            <input id="username-input" type="text" placeholder="Your username..." class="modal-input">
+            <button id="proceed-btn" class="modal-button">Proceed</button>
+        </div>
+    </div>
+
+    <!-- Final Screen Modal -->
+    <div id="final-screen" class="modal-overlay">
+        <div class="modal-content">
+            <!-- Checkmark added here -->
+            <div class="checkmark-circle">
+                <div class="checkmark-icon"></div>
+            </div>
+            <h2 class="text-3xl font-bold text-gray-800">Awesome!</h2>
+            <p class="mt-4 text-xl text-gray-600">
+                Thank you, <span id="final-username" class="font-bold text-purple-600"></span>!
+            </p>
+            <button id="reset-btn" class="modal-button mt-6">Play Again</button>
+        </div>
+    </div>
+
+    <!-- Confetti Canvas -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <script>
+        // --- CONFIG ---
+        const maxProgress = 100;
+        const progressPerTap = 5; // 5% per tap (20 taps to fill)
+        const PARTICLE_POOL_SIZE = 50; // Max particles at once
+        const GLOW_POOL_SIZE = 5;      // Max glows at once
+        const CONFETTI_POOL_SIZE = 150;
+
+        // --- STATE ---
+        let colorProgress = 0;
+        let particlePool = [];
+        let glowPool = [];
+        let confettiPool = [];
+        let isCongratsShown = false;
+        let confettiAnimationId = null;
+
+        // --- DOM ELEMENTS ---
+        const chest = document.getElementById('chest');
+        const giftContainer = document.querySelector('.gift-container');
+        const giftColored = document.getElementById('gift-colored');
+        const floatingParticlesContainer = document.getElementById('floating-particles');
+        const particleContainer = document.getElementById('particle-container');
+        const glowContainer = document.getElementById('glow-container');
+        
+        const congratsModal = document.getElementById('congrats-modal');
+        const finalScreenModal = document.getElementById('final-screen');
+        const usernameInput = document.getElementById('username-input');
+        const proceedBtn = document.getElementById('proceed-btn');
+        const finalUsername = document.getElementById('final-username');
+        const resetBtn = document.getElementById('reset-btn');
+
+        const confettiCanvas = document.getElementById('confetti-canvas');
+        const confettiCtx = confettiCanvas.getContext('2d');
+        const confettiColors = ['#FFD700', '#FF6B6B', '#10B981', '#4A90E2', '#FFFFFF'];
+
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initFloatingParticles();
+            initParticlePool();
+            initGlowPool();
+            initConfettiPool();
+            setupCanvas();
+            updateGiftFill();
+
+            // --- EVENT LISTENERS ---
+            chest.addEventListener('click', onChestClick);
+            proceedBtn.addEventListener('click', onProceedClick);
+            resetBtn.addEventListener('click', resetApp);
+            window.addEventListener('resize', setupCanvas);
+        });
+
+        function setupCanvas() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+
+        function onChestClick(e) {
+            if (colorProgress >= maxProgress) {
+                jiggleGift();
+                return;
+            }
+
+            chest.classList.add('shake');
+            setTimeout(() => chest.classList.remove('shake'), 200);
+
+            const chestRect = chest.getBoundingClientRect();
+            createGlowEffect(chestRect.left + chestRect.width / 2, chestRect.top + chestRect.height / 2);
+            
+            createCinematicParticles();
+            
+            colorProgress = Math.min(colorProgress + progressPerTap, maxProgress);
+            updateGiftFill();
+            jiggleGift();
+
+            if (colorProgress >= maxProgress && !isCongratsShown) {
+                isCongratsShown = true;
+                setTimeout(() => {
+                    congratsModal.classList.add('show');
+                }, 1000); 
+            }
+        }
+
+        function onProceedClick() {
+            const username = usernameInput.value || "Anonymous";
+            finalUsername.textContent = username;
+            
+            congratsModal.classList.remove('show');
+            setTimeout(() => {
+                finalScreenModal.classList.add('show');
+                startConfetti(); // Start confetti
+            }, 300); 
+        }
+
+        function resetApp() {
+            colorProgress = 0;
+            isCongratsShown = false;
+            usernameInput.value = "";
+            
+            finalScreenModal.classList.remove('show');
+            stopConfetti(); // Stop confetti
+            
+            updateGiftFill();
+            
+            const progressIndicator = document.querySelector('.progress-indicator.show');
+            if (progressIndicator) {
+                progressIndicator.classList.remove('show');
+            }
+            
+            giftContainer.style.filter = "drop-shadow(0 10px 20px rgba(0,0,0,0.2))";
+        }
+
+        function jiggleGift() {
+            giftContainer.classList.add('jiggle');
+            setTimeout(() => giftContainer.classList.remove('jiggle'), 150);
+        }
+
+        // --- PARTICLE & GLOW POOLING ---
+
+        function initFloatingParticles() {
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'floating-particle';
+                const size = Math.random() * 3 + 1;
+                particle.style.width = size + 'px';
+                particle.style.height = size + 'px';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animation = `pulseGlow ${3 + Math.random() * 4}s infinite ${Math.random() * 2}s`;
+                floatingParticlesContainer.appendChild(particle);
+            }
+        }
+
+        function initParticlePool() {
+            for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
+                const particleEl = document.createElement('div');
+                particleEl.className = 'particle';
+                particleContainer.appendChild(particleEl);
+                particlePool.push(particleEl);
+            }
+        }
+
+        function initGlowPool() {
+            for (let i = 0; i < GLOW_POOL_SIZE; i++) {
+                const glowEl = document.createElement('div');
+                glowEl.className = 'glow-effect';
+                glowContainer.appendChild(glowEl);
+                glowPool.push(glowEl);
+            }
+        }
+
+        function getFromPool(pool) {
+            for (const item of pool) {
+                if (item.style.display === 'none') {
+                    item.style.display = 'block';
+                    return item;
+                }
+            }
+            return null; 
+        }
+
+        function returnToPool(item) {
+            item.style.display = 'none';
+            item.style.transform = '';
+            item.style.opacity = '1';
+            item.style.transition = '';
+            item.style.left = '';
+            item.style.top = '';
+        }
+
+        function createGlowEffect(x, y) {
+            const glow = getFromPool(glowPool);
+            if (!glow) return; 
+
+            glow.style.left = x + 'px';
+            glow.style.top = y + 'px';
+            glow.style.width = '0px';
+            glow.style.height = '0px';
+            glow.style.opacity = '0.3'; 
+            
+            setTimeout(() => {
+                glow.style.transition = 'all 0.6s ease-out';
+                glow.style.width = '400px';
+                glow.style.height = '400px';
+                glow.style.opacity = '0'; 
+            }, 10);
+            
+            setTimeout(() => {
+                returnToPool(glow);
+            }, 600);
+        }
+        
+        function createCinematicParticles() {
+            const chestRect = chest.getBoundingClientRect();
+            const chestCenterX = chestRect.left + chestRect.width / 2;
+            const chestCenterY = chestRect.top + chestRect.height / 2;
+            
+            const giftRect = giftContainer.getBoundingClientRect();
+            const giftCenterX = giftRect.left + giftRect.width / 2;
+            const giftCenterY = giftRect.top + giftRect.height / 2;
+            
+            const particleCount = 3 + Math.floor(Math.random() * 4); 
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particleEl = getFromPool(particlePool);
+                if (!particleEl) continue; 
+
+                const angle = Math.random() * Math.PI * 2;
+                const distance = 10 + Math.random() * 40; 
+                const startX = chestCenterX + Math.cos(angle) * distance;
+                const startY = chestCenterY + Math.sin(angle) * distance * 0.5;
+                
+                const endAngle = Math.random() * Math.PI * 2;
+                const endDistance = 20 + Math.random() * 40;
+                const endX = giftCenterX + Math.cos(endAngle) * endDistance;
+                const endY = giftCenterY + Math.sin(endAngle) * endDistance;
+                
+                const particle = {
+                    startX, startY, endX, endY,
+                    color: getRandomParticleColor(),
+                    size: 3 + Math.random() * 4, 
+                    delay: Math.random() * 100,
+                    duration: 600 + Math.random() * 800,
+                    trail: Math.random() > 0.7 
+                };
+                
+                createParticleElement(particleEl, particle);
+            }
+        }
+        
+        function getRandomParticleColor() {
+            // Colors optimized for light background
+            const colors = [
+                'hsl(280, 80%, 60%)',  // Purple
+                'hsl(240, 80%, 60%)',  // Blue
+                'hsl(190, 80%, 45%)',  // Darker Cyan
+                'hsl(330, 80%, 55%)',  // Darker Pink
+                'hsl(45, 90%, 50%)'    // Gold/Orange (darker for contrast)
+            ];
+            return colors[Math.floor(Math.random() * colors.length)];
+        }
+        
+        function createParticleElement(particleEl, particle) {
+            particleEl.style.backgroundColor = particle.color;
+            particleEl.style.width = particle.size + 'px';
+            particleEl.style.height = particle.size + 'px';
+            particleEl.style.left = particle.startX + 'px';
+            particleEl.style.top = particle.startY + 'px';
+            
+            let boxShadow = `0 0 ${particle.size * 1.5}px ${particle.color}`;
+            if (particle.trail) {
+                boxShadow += `, 0 0 ${particle.size * 3}px ${particle.color}`;
+            }
+            particleEl.style.boxShadow = boxShadow;
+            
+            setTimeout(() => {
+                particleEl.style.transition = `all ${particle.duration}ms cubic-bezier(0.16, 1, 0.3, 1)`;
+                particleEl.style.opacity = '0';
+                
+                const rotation = (Math.random() - 0.5) * 360; 
+                particleEl.style.transform = `translate(${particle.endX - particle.startX}px, ${particle.endY - particle.startY}px) scale(0.1) rotate(${rotation}deg)`;
+                
+                setTimeout(() => {
+                    returnToPool(particleEl);
+                }, particle.duration);
+            }, particle.delay);
+        }
+        
+        function updateGiftFill() {
+            const fillPercentage = colorProgress;
+            const clipPath = `polygon(0% ${100 - fillPercentage}%, 100% ${100 - fillPercentage}%, 100% 100%, 0% 100%)`;
+            giftColored.style.clipPath = clipPath;
+            
+            let progressIndicator = document.querySelector('.progress-indicator');
+            if (colorProgress > 0) {
+                if (!progressIndicator) {
+                    progressIndicator = document.createElement('div');
+                    progressIndicator.className = 'progress-indicator';
+                    document.body.appendChild(progressIndicator);
+                    setTimeout(() => progressIndicator.classList.add('show'), 10); 
+                }
+                progressIndicator.innerHTML = `<span class="progress-text">${Math.round(colorProgress)}%</span>`;
+            } else if (progressIndicator) { 
+                progressIndicator.classList.remove('show');
+                setTimeout(() => progressIndicator.remove(), 300); 
+            }
+
+            if (colorProgress >= maxProgress) {
+                giftContainer.style.filter = "drop-shadow(0 0 24px #ffd700)";
+            }
+        }
+
+        // --- CONFETTI LOGIC ---
+        function initConfettiPool() {
+            for (let i = 0; i < CONFETTI_POOL_SIZE; i++) {
+                confettiPool.push(createConfetti());
+            }
+        }
+
+        function createConfetti() {
+            return {
+                x: Math.random() * confettiCanvas.width,
+                y: -Math.random() * confettiCanvas.height, // Start off-screen
+                w: 7 + Math.random() * 10,
+                h: 7 + Math.random() * 10,
+                color: confettiColors[Math.floor(Math.random() * confettiColors.length)],
+                opacity: Math.random() * 0.5 + 0.5,
+                speed: 2 + Math.random() * 3,
+                rotation: Math.random() * 360,
+                spin: (Math.random() - 0.5) * 10
+            };
+        }
+
+        function startConfetti() {
+            confettiCanvas.style.display = 'block';
+            confettiPool.forEach((c, i) => {
+                confettiPool[i] = createConfetti(); // Reset all
+            });
+
+            if (confettiAnimationId) {
+                cancelAnimationFrame(confettiAnimationId);
+            }
+            animateConfetti();
+        }
+
+        function stopConfetti() {
+            confettiCanvas.style.display = 'none';
+            if (confettiAnimationId) {
+                cancelAnimationFrame(confettiAnimationId);
+                confettiAnimationId = null;
+            }
+        }
+
+        function animateConfetti() {
+            confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+            confettiPool.forEach(confetto => {
+                confetto.y += confetto.speed;
+                confetto.rotation += confetto.spin;
+
+                confettiCtx.save();
+                confettiCtx.translate(confetto.x, confetto.y);
+                confettiCtx.rotate(confetto.rotation * Math.PI / 180);
+                confettiCtx.fillStyle = confetto.color;
+                confettiCtx.globalAlpha = confetto.opacity;
+                confettiCtx.fillRect(-confetto.w / 2, -confetto.h / 2, confetto.w, confetto.h);
+                confettiCtx.restore();
+
+                // Reset confetti when it goes off screen
+                if (confetto.y > confettiCanvas.height) {
+                    confetto.y = -Math.random() * 50;
+                    confetto.x = Math.random() * confettiCanvas.width;
+                }
+            });
+
+            confettiAnimationId = requestAnimationFrame(animateConfetti);
+        }
+
+    </script>
+</body>
+</html>
